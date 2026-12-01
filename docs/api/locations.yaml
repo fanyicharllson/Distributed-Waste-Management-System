@@ -126,6 +126,8 @@ paths:
                 $ref: "#/components/schemas/Report"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -200,6 +202,8 @@ paths:
                 $ref: "#/components/schemas/ReportPage"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -223,6 +227,8 @@ paths:
                 $ref: "#/components/schemas/Report"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -277,6 +283,8 @@ paths:
                 $ref: "#/components/schemas/Report"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/AuthUnavailable"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
@@ -325,6 +333,12 @@ components:
       description: |
         Missing or invalid bearer token: bad signature, an algorithm other than `RS256`, wrong
         issuer or audience, expired, or missing `sub` / `role` / `tenant_id`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    AuthUnavailable:
+      description: The token could not be checked because the Auth service is unreachable. Retry.
       content:
         application/problem+json:
           schema:

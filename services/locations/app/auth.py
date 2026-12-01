@@ -80,6 +80,15 @@ class TokenVerifier:
             )
         except jwt.ExpiredSignatureError:
             raise unauthorized("Token expired") from None
+        except jwt.PyJWKClientConnectionError:
+            # The Auth node is down: not the caller's fault, so don't tell them to log in again
+            raise ProblemError(
+                503,
+                "auth-unavailable",
+                "Auth service unavailable",
+                "The signing keys could not be fetched; retry shortly.",
+                headers={"Retry-After": "5"},
+            ) from None
         except (jwt.PyJWKClientError, jwt.InvalidTokenError) as exc:
             raise unauthorized(f"Invalid token: {exc}") from None
 

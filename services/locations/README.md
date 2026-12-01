@@ -1,7 +1,7 @@
 # Location Reporting Service (`services/locations`)
 
 Objective 1 — collect waste-location information. **Feature 18 (Waste report API), IMP:**
-the user-facing endpoints. Claim: Discussion #51 · PR #13 · Contract: [`docs/api/locations.yaml`](../../docs/api/locations.yaml).
+the user-facing endpoints. Claim: Discussion #51 · Target branch: `feat/obj1/report-api` · Contract: [`docs/api/locations.yaml`](../../docs/api/locations.yaml).
 
 | Endpoint | What it does |
 |---|---|
@@ -19,6 +19,7 @@ The IoT/device endpoint is the second Feature 18 implementer's part.
   (Zero-Trust): `RS256` only, `iss = dwms-auth-service`, `aud = dwms-microservices`, `exp`/`iat`
   with 30 s clock tolerance, claims `sub`, `role`, `tenant_id`. Public key from `AUTH_JWKS_URL`
   (cached 1 h, refetched on an unknown `kid`) or `AUTH_PUBLIC_KEY` (PEM) for development.
+  If Auth is unreachable and no key is cached, the answer is `503`, not `401`.
 - **District isolation.** Users only see and change their own district's reports (`tenant_id`);
   another district's report answers `404`. `admin` sees all districts.
 - **No lost updates.** Each report has a `version` (sent as `ETag`). `PATCH` must send it back in
@@ -72,7 +73,7 @@ In Docker Compose (Feature 1) the service is built from this folder's `Dockerfil
 ## Checks
 
 ```bash
-pytest -q            # 55 tests: auth rules, endpoints, isolation, paging, concurrency, SQL
+pytest -q            # 56 tests: auth rules, endpoints, isolation, paging, concurrency, SQL
 ruff check . && ruff format --check .
 mypy app             # strict
 alembic upgrade head --sql   # migration SQL without a database

@@ -9,6 +9,8 @@ import time
 import httpx
 import pytest
 
+from app.auth import TokenVerifier
+from app.problems import ProblemError
 from tests.conftest import TenantToken, bearer
 
 pytestmark = pytest.mark.anyio
@@ -107,3 +109,16 @@ async def test_hs256_token_using_the_public_key_as_secret_is_rejected(
 
 async def test_unsigned_token_is_rejected(client: httpx.AsyncClient) -> None:
     assert (await _list(client, _forge("none", None))).status_code == 401
+
+
+async def test_unreachable_auth_service_is_503_not_401(make_token: TenantToken) -> None:
+    """Auth being down must not look like a bad token."""
+    verifier = TokenVerifier(
+        issuer="dwms-auth-service",
+        audience="dwms-microservices",
+        leeway_seconds=30,
+        jwks_url="http://127.0.0.1:9/.well-known/jwks.json",  # nothing listens there
+    )
+    with pytest.raises(ProblemError) as caught:
+        verifier.verify(make_token())
+    assert caught.value.status == 503
