@@ -80,4 +80,6 @@ alembic upgrade head --sql   # migration SQL without a database
 ```
 
 The tests use an in-memory repository with the same rules as the PostGIS one, plus checks of
-the SQL the PostGIS repository generates. They have not yet run against a live PostGIS database.
+the SQL the PostGIS repository generates. The service has also been run against a live PostGIS
+database (Neon, PostgreSQL + PostGIS): migration up/down/up, every endpoint over HTTP, concurrent
+`PATCH` (one `200`, one `412`), and `EXPLAIN ANALYZE` showing the bbox query uses the GiST index.
