@@ -90,6 +90,18 @@ async def test_missing_fields_are_listed(
     assert {"latitude", "longitude", "amount_bucket", "waste_type"} <= fields
 
 
+async def test_invalid_json_is_reported_on_body(
+    client: httpx.AsyncClient, make_token: TenantToken
+) -> None:
+    response = await client.post(
+        "/reports",
+        content=b"{oops",
+        headers={**bearer(make_token()), "Content-Type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert [error["field"] for error in response.json()["errors"]] == ["body"]
+
+
 async def test_observed_at_in_the_future_is_rejected(
     client: httpx.AsyncClient, make_token: TenantToken
 ) -> None:

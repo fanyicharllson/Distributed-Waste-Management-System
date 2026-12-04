@@ -85,6 +85,8 @@ def register_problem_handlers(app: FastAPI) -> None:
         errors = []
         for error in exc.errors():
             field = ".".join(str(part) for part in error["loc"] if part not in _LOCATIONS)
+            if error["type"] == "json_invalid":
+                field = "body"  # loc holds a character position, not a field name
             errors.append({"field": field or "body", "message": str(error["msg"])})
         problem = ProblemError(
             422,
