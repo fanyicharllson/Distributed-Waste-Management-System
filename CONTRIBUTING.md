@@ -148,4 +148,4 @@ feature, role, owner, claim Discussion, pull request, current status.
 
 | Feature | Role | Owner | Claim | PR | Status |
 |---------|------|-------|-------|----|--------|
-| 18 — Waste report API (user endpoints) | IMP | @fanyicharllson | Discussion #51 | #95 | Draft: OpenAPI spec, user endpoints, ADR-0001 token checks, migration, Dockerfile, 56 tests; live PostGIS run pending |
+| 18 — Waste report API (user endpoints) | IMP | @fanyicharllson | Discussion #51 | #95 | Ready for review: OpenAPI spec, user endpoints, ADR-0001 token checks, migration, Dockerfile, 57 tests; live PostGIS and Docker tests passed |

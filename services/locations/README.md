@@ -73,7 +73,7 @@ In Docker Compose (Feature 1) the service is built from this folder's `Dockerfil
 ## Checks
 
 ```bash
-pytest -q            # 56 tests: auth rules, endpoints, isolation, paging, concurrency, SQL
+pytest -q            # 57 tests: auth rules, endpoints, isolation, paging, concurrency, SQL
 ruff check . && ruff format --check .
 mypy app             # strict
 alembic upgrade head --sql   # migration SQL without a database
