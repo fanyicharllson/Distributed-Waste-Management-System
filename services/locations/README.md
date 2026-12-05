@@ -63,8 +63,8 @@ In Docker Compose (Feature 1) the service is built from this folder's `Dockerfil
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DATABASE_URL` | `postgresql+psycopg://postgres:postgres@localhost:5432/dwms` | Set by docker-compose |
-| `DB_SCHEMA` | `locations` | This service's schema |
+| `DATABASE_URL` (or `LOCATIONS_DATABASE_URL`) | `postgresql+psycopg://postgres:postgres@localhost:5432/dwms` | Set by docker-compose. Any `postgresql+…://` driver (e.g. `asyncpg` from `.env.example`) is switched to `psycopg` |
+| `DB_SCHEMA` (or `LOCATIONS_DB_SCHEMA`) | `locations` | This service's schema |
 | `AUTH_JWKS_URL` | — | Auth service JWKS, e.g. `http://gateway:8000/.well-known/jwks.json` |
 | `AUTH_PUBLIC_KEY` | — | PEM public key (dev/tests), used instead of JWKS when set |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | `dwms-auth-service` / `dwms-microservices` | ADR-0001 |
@@ -73,7 +73,7 @@ In Docker Compose (Feature 1) the service is built from this folder's `Dockerfil
 ## Checks
 
 ```bash
-pytest -q            # 57 tests: auth rules, endpoints, isolation, paging, concurrency, SQL
+pytest -q            # 62 tests: auth rules, endpoints, isolation, paging, concurrency, SQL
 ruff check . && ruff format --check .
 mypy app             # strict
 alembic upgrade head --sql   # migration SQL without a database

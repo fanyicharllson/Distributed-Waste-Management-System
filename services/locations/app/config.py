@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -8,10 +9,16 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # Set by docker-compose (Feature 1)
-    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/dwms"
+    # Set by docker-compose (Feature 1). LOCATIONS_* are the names in .env.example.
+    database_url: str = Field(
+        default="postgresql+psycopg://postgres:postgres@localhost:5432/dwms",
+        validation_alias=AliasChoices("DATABASE_URL", "LOCATIONS_DATABASE_URL"),
+    )
     # .env.example: services own a schema each and never query each other's
-    db_schema: str = "locations"
+    db_schema: str = Field(
+        default="locations",
+        validation_alias=AliasChoices("DB_SCHEMA", "LOCATIONS_DB_SCHEMA"),
+    )
 
     # Token verification, ADR-0001. Set AUTH_JWKS_URL in the cluster,
     # AUTH_PUBLIC_KEY (PEM) for local development and tests.
@@ -21,6 +28,15 @@ class Settings(BaseSettings):
     jwt_issuer: str = "dwms-auth-service"
     jwt_audience: str = "dwms-microservices"
     jwt_leeway_seconds: int = 30
+
+    @field_validator("database_url")
+    @classmethod
+    def use_psycopg_driver(cls, url: str) -> str:
+        """.env.example and the compose file write postgresql+asyncpg://; this service is sync."""
+        scheme, separator, rest = url.partition("://")
+        if separator and scheme.split("+")[0] in ("postgresql", "postgres"):
+            return f"postgresql+psycopg://{rest}"
+        return url
 
 
 @lru_cache
