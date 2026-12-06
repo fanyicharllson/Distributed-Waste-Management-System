@@ -65,7 +65,7 @@ In Docker Compose (Feature 1) the service is built from this folder's `Dockerfil
 |---|---|---|
 | `DATABASE_URL` (or `LOCATIONS_DATABASE_URL`) | `postgresql+psycopg://postgres:postgres@localhost:5432/dwms` | Set by docker-compose. Any `postgresql+…://` driver (e.g. `asyncpg` from `.env.example`) is switched to `psycopg` |
 | `DB_SCHEMA` (or `LOCATIONS_DB_SCHEMA`) | `locations` | This service's schema |
-| `AUTH_JWKS_URL` | — | Auth service JWKS, e.g. `http://gateway:8000/.well-known/jwks.json` |
+| `AUTH_JWKS_URL` | — | Auth service JWKS, e.g. `http://gateway:8080/.well-known/jwks.json` (Feature 12 gateway, #98) |
 | `AUTH_PUBLIC_KEY` | — | PEM public key (dev/tests), used instead of JWKS when set |
 | `JWT_ISSUER` / `JWT_AUDIENCE` | `dwms-auth-service` / `dwms-microservices` | ADR-0001 |
 | `JWT_LEEWAY_SECONDS` | `30` | Clock tolerance |
