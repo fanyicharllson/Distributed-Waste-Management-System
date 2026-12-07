@@ -113,6 +113,7 @@ class Reporter(BaseModel):
 
 class Report(BaseModel):
     id: UUID
+    tenant_id: str  # the reporter's district (ADR-0001 `tenant_id` claim)
     latitude: float
     longitude: float
     accuracy_m: float | None

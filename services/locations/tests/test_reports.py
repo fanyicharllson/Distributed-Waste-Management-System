@@ -46,6 +46,7 @@ async def test_create_report(client: httpx.AsyncClient, make_token: TenantToken)
     assert response.headers["location"] == f"/reports/{report['id']}"
     assert response.headers["etag"] == '"1"'
     assert report["reporter"] == {"id": user_id, "role": "field_agent"}  # from the token
+    assert report["tenant_id"] == DOUALA  # from the token too
     assert report["status"] == "open"
     assert report["location_source"] == "gps"
     assert report["version"] == 1

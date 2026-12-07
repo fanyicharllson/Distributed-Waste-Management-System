@@ -459,6 +459,7 @@ components:
       type: object
       required:
         - id
+        - tenant_id
         - latitude
         - longitude
         - location_source
@@ -474,6 +475,9 @@ components:
         id:
           type: string
           format: uuid
+        tenant_id:
+          type: string
+          description: The district the report belongs to, from the reporter's `tenant_id` token claim.
         latitude:
           type: number
         longitude:
@@ -514,6 +518,7 @@ components:
           description: Increases by 1 on every update. Same value as the `ETag`.
       example:
         id: 7f3c2a6e-1b4d-4f7a-9e2a-5c8d1e0b9a11
+        tenant_id: district-douala-01
         latitude: 4.0511
         longitude: 9.7679
         accuracy_m: 8

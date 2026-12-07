@@ -117,6 +117,7 @@ _ROW_COLUMNS = (
 def _to_report(row: WasteReportRow, latitude: float, longitude: float) -> Report:
     return Report(
         id=row.id,
+        tenant_id=row.tenant_id,
         latitude=latitude,
         longitude=longitude,
         accuracy_m=row.accuracy_m,

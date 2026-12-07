@@ -22,6 +22,7 @@ class InMemoryReportRepository:
         now = next(self._clock)
         report = Report(
             id=uuid.uuid4(),
+            tenant_id=new.tenant_id,
             latitude=new.latitude,
             longitude=new.longitude,
             accuracy_m=new.accuracy_m,
