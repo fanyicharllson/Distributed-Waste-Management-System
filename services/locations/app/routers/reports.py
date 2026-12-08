@@ -1,5 +1,6 @@
 """User-facing waste report endpoints (Feature 18). Contract: docs/api/locations.yaml."""
 
+import logging
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from typing import Annotated, TypeVar
@@ -24,6 +25,8 @@ from app.schemas import (
 )
 
 router = APIRouter(prefix="/reports", tags=["reports"])
+# Submission events (design doc §10): ids, district and role only, never names or notes
+log = logging.getLogger("locations")
 
 E = TypeVar("E", bound=StrEnum)
 
@@ -85,6 +88,13 @@ def create_report(
             reporter_role=ReporterRole(user.role.value),
             observed_at=observed_at,
         )
+    )
+    log.info(
+        "report created id=%s tenant=%s role=%s source=%s",
+        report.id,
+        user.tenant_id,
+        user.role.value,
+        report.location_source.value,
     )
     response.headers["Location"] = f"/reports/{report.id}"
     response.headers["ETag"] = _etag(report.version)
@@ -184,5 +194,13 @@ def update_report(
             "Reload the report and retry with its new ETag.",
             headers={"ETag": _etag(current.version)},
         )
+    log.info(
+        "report updated id=%s tenant=%s role=%s fields=%s version=%d",
+        report_id,
+        user.tenant_id,
+        user.role.value,
+        ",".join(sorted(changes)),
+        updated.version,
+    )
     response.headers["ETag"] = _etag(updated.version)
     return updated

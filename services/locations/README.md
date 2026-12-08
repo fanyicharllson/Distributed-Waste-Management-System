@@ -30,7 +30,10 @@ The IoT/device endpoint is the second Feature 18 implementer's part.
 - **Storage.** PostGIS `POINT` (SRID 4326) in the `locations` schema, GiST index for map-area
   queries, timestamps from the database clock. Migration: `alembic/versions/0001_…`
   (Feature 21 owns the full schema and seed data and builds on this table).
-- **Errors.** RFC 9457 Problem Details (`application/problem+json`) with per-field messages.
+- **Errors.** RFC 9457 Problem Details (`application/problem+json`) with per-field messages;
+  an unexpected failure is a `500` problem with no internal details (they go to the log).
+- **Logging.** Each create and update is logged with the report id, district, role and changed
+  fields, never names, notes or tokens.
 
 ## Run it
 
@@ -73,7 +76,7 @@ In Docker Compose (Feature 1) the service is built from this folder's `Dockerfil
 ## Checks
 
 ```bash
-pytest -q            # 62 tests: auth rules, endpoints, isolation, paging, concurrency, SQL
+pytest -q            # 64 tests: auth rules, endpoints, isolation, paging, concurrency, SQL
 ruff check . && ruff format --check .
 mypy app             # strict
 alembic upgrade head --sql   # migration SQL without a database

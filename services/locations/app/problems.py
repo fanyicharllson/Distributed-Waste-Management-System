@@ -1,5 +1,6 @@
 """Errors as RFC 9457 Problem Details (`application/problem+json`)."""
 
+import logging
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -10,6 +11,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 PROBLEM_BASE = "https://dwms.example/problems/"
 # Where a validation error came from; not part of the field name shown to clients
 _LOCATIONS = {"body", "query", "path", "header"}
+
+log = logging.getLogger("locations")
 
 
 class ProblemError(Exception):
@@ -76,6 +79,15 @@ def _response(problem: ProblemError, instance: str) -> JSONResponse:
 
 
 def register_problem_handlers(app: FastAPI) -> None:
+    @app.exception_handler(Exception)
+    async def handle_unexpected(request: Request, exc: Exception) -> JSONResponse:
+        # Full detail goes to the log only; the client never sees internals (design doc §9)
+        log.exception("unhandled error on %s %s", request.method, request.url.path)
+        problem = ProblemError(
+            500, "internal-error", "Internal server error", "Please retry later."
+        )
+        return _response(problem, request.url.path)
+
     @app.exception_handler(ProblemError)
     async def handle_problem(request: Request, exc: ProblemError) -> JSONResponse:
         return _response(exc, request.url.path)

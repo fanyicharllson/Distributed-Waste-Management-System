@@ -313,3 +313,17 @@ async def test_update_in_other_district_is_404(
     outsider = make_token(role="supervisor", tenant_id=YAOUNDE)
     response = await patch(client, created["id"], outsider, {"status": "invalid"})
     assert response.status_code == 404
+
+
+async def test_submissions_and_updates_are_logged_without_personal_data(
+    client: httpx.AsyncClient, make_token: TenantToken, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("INFO", logger="locations")
+    agent = make_token(role="field_agent")
+    created = await create(client, agent, description="Mr X's house")
+    await patch(client, created["id"], agent, {"amount_bucket": "overflow"})
+
+    assert f"report created id={created['id']} tenant={DOUALA} role=field_agent" in caplog.text
+    assert f"report updated id={created['id']}" in caplog.text
+    assert "fields=amount_bucket version=2" in caplog.text
+    assert "Mr X" not in caplog.text

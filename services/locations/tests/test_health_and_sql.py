@@ -5,7 +5,8 @@ import httpx
 import pytest
 from sqlalchemy.dialects import postgresql
 
-from app.repository import BBox, Cursor, ReportFilters, build_list_query
+from app.main import create_app
+from app.repository import BBox, Cursor, ReportFilters, build_list_query, get_repository
 from app.schemas import AmountBucket
 from tests.fakes import InMemoryReportRepository
 
@@ -49,3 +50,24 @@ def test_list_query_uses_postgis_and_district_filter() -> None:
 def test_admin_list_query_has_no_district_filter() -> None:
     sql = str(build_list_query(ReportFilters(), None).compile(dialect=postgresql.dialect()))
     assert "tenant_id =" not in sql
+
+
+@pytest.mark.anyio
+async def test_unexpected_error_is_a_problem_without_internals(
+    keys: tuple[bytes, str], caplog: pytest.LogCaptureFixture
+) -> None:
+    class BrokenRepository(InMemoryReportRepository):
+        def ping(self) -> bool:
+            raise RuntimeError("password=secret in a stack trace")
+
+    app = create_app()
+    app.dependency_overrides[get_repository] = BrokenRepository
+    transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://locations") as c:
+        response = await c.get("/healthz")
+
+    assert response.status_code == 500
+    assert response.headers["content-type"] == "application/problem+json"
+    assert response.json()["title"] == "Internal server error"
+    assert "secret" not in response.text
+    assert "unhandled error on GET /healthz" in caplog.text

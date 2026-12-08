@@ -128,6 +128,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "503":
           $ref: "#/components/responses/AuthUnavailable"
+        "500":
+          $ref: "#/components/responses/InternalError"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -204,6 +206,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "503":
           $ref: "#/components/responses/AuthUnavailable"
+        "500":
+          $ref: "#/components/responses/InternalError"
         "422":
           $ref: "#/components/responses/ValidationError"
 
@@ -229,6 +233,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "503":
           $ref: "#/components/responses/AuthUnavailable"
+        "500":
+          $ref: "#/components/responses/InternalError"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -285,6 +291,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "503":
           $ref: "#/components/responses/AuthUnavailable"
+        "500":
+          $ref: "#/components/responses/InternalError"
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
@@ -333,6 +341,12 @@ components:
       description: |
         Missing or invalid bearer token: bad signature, an algorithm other than `RS256`, wrong
         issuer or audience, expired, or missing `sub` / `role` / `tenant_id`.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    InternalError:
+      description: Unexpected server error. The body never contains internal details; they are logged on the server.
       content:
         application/problem+json:
           schema:
