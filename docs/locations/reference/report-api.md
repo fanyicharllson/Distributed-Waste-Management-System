@@ -112,12 +112,16 @@ alembic upgrade head
 uvicorn app.main:app --port 8001          # interactive API: http://localhost:8001/docs
 
 # checks
-pytest -q                                 # 64 tests
+pytest -q --cov=app                       # 64 tests, 92% line coverage
 ruff check . && ruff format --check .
 mypy app                                  # strict
 ```
 
 **Testing.** The 64 unit tests cover the token rules (including the `alg: none` and HS256 key-confusion attacks), validation, district isolation, paging, concurrent updates, permissions, health and the generated SQL. The service was also run against a live PostGIS database (14/14 checks, migration up/down/up, `EXPLAIN ANALYZE`) and as a Docker image (healthy). The 18/TEST contract tests ([PR #205](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/205)) pass 21/21 against it.
+
+![Feature 18 checks: 64 tests passed, 92% line coverage, ruff and mypy clean](../assets/feature18-test-coverage.png)
+
+*Test run on 14 Dec 2026: `pytest --cov=app` (64 passed, 92% coverage), `ruff check` and `mypy` (strict) clean.*
 
 ## Limits and known gaps
 
@@ -131,7 +135,8 @@ mypy app                                  # strict
 
 - Contract: [`docs/api/locations.yaml`](../../api/locations.yaml)
 - Implementation: [PR #95](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/95) · claim [Discussion #51](https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/51)
-- Token contract: ADR-0001, JWT authentication (Feature 12, [PR #98](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/98))
+- Token contract: ADR-0001, JWT authentication (Feature 12)
 - Contract tests (18/TEST): [PR #205](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/205)
 - Guide (18/DOC): `docs/locations/guides/`, from [PR #206](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/206)
+- Group design proposal for Feature 18 (v0.2): [PR #318](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/318), `docs/waste-report-api-design.md`
 - Storage agreed with dependent features: [Discussion #122](https://github.com/sas-bergson/Distributed-Waste-Management-System/discussions/122)
