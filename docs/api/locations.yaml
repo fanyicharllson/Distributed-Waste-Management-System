@@ -252,6 +252,11 @@ paths:
         **Who may change what:** a `citizen` may only change the `description` of a report they
         submitted; `field_agent`, `supervisor` and `admin` may change every field. Anything else
         is `403`.
+
+        **Re-check (`observed_at`):** a field agent who sees the waste again sends the time of that
+        visit in `observed_at`, so the report does not go stale (Feature 23 reads staleness from
+        `observed_at`). It must not be in the future nor earlier than the report's current
+        `observed_at`; otherwise `422`.
       operationId: updateReport
       parameters:
         - name: If-Match
@@ -277,6 +282,10 @@ paths:
                 value:
                   status: collected
                   amount_bucket: empty
+              recheck:
+                summary: Field agent saw the waste again
+                value:
+                  observed_at: "2026-12-17T08:10:00Z"
       responses:
         "200":
           description: Updated report.
@@ -468,6 +477,12 @@ components:
           maxLength: 500
         status:
           $ref: "#/components/schemas/ReportStatus"
+        observed_at:
+          type: string
+          format: date-time
+          description: >-
+            When the waste was last seen (re-check). Not in the future, not earlier than the
+            current value.
 
     Report:
       type: object

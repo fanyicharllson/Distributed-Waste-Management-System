@@ -62,17 +62,21 @@ def _parse_bbox(raw: str | None) -> BBox | None:
     return BBox(lat_min, lon_min, lat_max, lon_max)
 
 
+def _checked_observed_at(value: datetime, now: datetime) -> datetime:
+    """Naive times are UTC; a time in the future (beyond the clock leeway) is refused."""
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=UTC)
+    if value > now + timedelta(seconds=get_settings().jwt_leeway_seconds):
+        raise invalid("observed_at", "must not be in the future")
+    return value
+
+
 @router.post("", status_code=201)
 def create_report(
     body: ReportCreate, user: CurrentUser, repo: Repository, response: Response
 ) -> Report:
     now = datetime.now(UTC)
-    observed_at = body.observed_at or now
-    if observed_at.tzinfo is None:
-        observed_at = observed_at.replace(tzinfo=UTC)
-    skew = timedelta(seconds=get_settings().jwt_leeway_seconds)
-    if observed_at > now + skew:
-        raise invalid("observed_at", "must not be in the future")
+    observed_at = _checked_observed_at(body.observed_at or now, now)
 
     report = repo.create(
         NewReport(
@@ -183,6 +187,11 @@ def update_report(
     if current is None:
         raise not_found(f"No report {report_id} in your district")
     changes = body.changes()
+    if body.observed_at is not None:  # a re-check: the waste was seen again at this time
+        seen = _checked_observed_at(body.observed_at, datetime.now(UTC))
+        if seen < current.observed_at:
+            raise invalid("observed_at", "must not be earlier than the current observed_at")
+        changes["observed_at"] = seen
     _check_can_update(user, current, changes)
 
     updated = repo.update(report_id, tenant, expected, changes)

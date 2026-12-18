@@ -9,7 +9,7 @@ the user-facing endpoints. Claim: Discussion #51 · Target branch: `feat/obj1/re
 | `POST /reports` | Submit a report (position, amount bucket, waste type, …). Reporter comes from the token |
 | `GET /reports` | List newest first: `bbox`, `amount_bucket`, `waste_type`, `status`, `updated_since`, cursor paging |
 | `GET /reports/{id}` | One report, with its `ETag` |
-| `PATCH /reports/{id}` | Change amount, type, description or status. Needs `If-Match` |
+| `PATCH /reports/{id}` | Change amount, type, description, status, or `observed_at` on a re-check. Needs `If-Match` |
 
 The IoT/device endpoint is the second Feature 18 implementer's part.
 
@@ -76,7 +76,7 @@ In Docker Compose (Feature 1) the service is built from this folder's `Dockerfil
 ## Checks
 
 ```bash
-pytest -q --cov=app  # 64 tests (92% coverage): auth rules, endpoints, isolation, paging, concurrency, SQL
+pytest -q --cov=app  # 69 tests (92% coverage): auth rules, endpoints, isolation, paging, concurrency, SQL
 ruff check . && ruff format --check .
 mypy app             # strict
 alembic upgrade head --sql   # migration SQL without a database

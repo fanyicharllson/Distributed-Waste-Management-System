@@ -306,6 +306,46 @@ async def test_invalid_updates_are_422(
     assert (await patch(client, created["id"], agent, body)).status_code == 422
 
 
+async def test_recheck_refreshes_observed_at(
+    client: httpx.AsyncClient, make_token: TenantToken
+) -> None:
+    agent = make_token(role="field_agent")
+    created = await create(client, agent, observed_at="2026-11-17T07:45:00Z")
+    rechecked = datetime.now(UTC).replace(microsecond=0)
+    response = await patch(client, created["id"], agent, {"observed_at": rechecked.isoformat()})
+    assert response.status_code == 200, response.text
+    assert datetime.fromisoformat(response.json()["observed_at"]) == rechecked
+    assert response.json()["version"] == 2
+
+
+@pytest.mark.parametrize(
+    "observed_at",
+    [
+        (datetime.now(UTC) + timedelta(days=1)).isoformat(),
+        "2026-11-01T00:00:00Z",
+        None,
+    ],
+    ids=["future", "earlier-than-current", "null"],
+)
+async def test_invalid_observed_at_updates_are_422(
+    client: httpx.AsyncClient, make_token: TenantToken, observed_at: str | None
+) -> None:
+    agent = make_token(role="field_agent")
+    created = await create(client, agent, observed_at="2026-11-17T07:45:00Z")
+    response = await patch(client, created["id"], agent, {"observed_at": observed_at})
+    assert response.status_code == 422
+
+
+async def test_citizen_cannot_change_observed_at(
+    client: httpx.AsyncClient, make_token: TenantToken
+) -> None:
+    citizen = make_token(role="citizen")
+    created = await create(client, citizen)
+    now = datetime.now(UTC).isoformat()
+    response = await patch(client, created["id"], citizen, {"observed_at": now})
+    assert response.status_code == 403
+
+
 async def test_update_in_other_district_is_404(
     client: httpx.AsyncClient, make_token: TenantToken
 ) -> None:

@@ -34,6 +34,7 @@ What the contract alone does not show:
 - **Permissions.** A `citizen` may only change the `description` of a report they submitted. `field_agent`, `supervisor` and `admin` may change every field.
 - **Ordering and pagination.** `GET /reports` returns the newest reports first (`created_at`, then `id`), at most `limit` (default 100, max 500) per page. The next page is requested with the opaque `next_cursor`; it is `null` on the last page. Keyset paging keeps pages stable while new reports arrive.
 - **Concurrent updates.** Every report has a `version`, returned as the `ETag` header. `PATCH` must send it back in `If-Match`; the database applies the change only if the version still matches (`UPDATE … WHERE version = n`). Otherwise the answer is `412` and nothing is overwritten.
+- **Re-checks.** A field agent who sees the waste again sends `observed_at` in a `PATCH`; it can only move forward and never into the future, so a re-checked report does not go stale (Feature 23).
 - **Retries.** `GET` and `PATCH` (with `If-Match`) are safe to retry. `POST` is not idempotent yet: duplicate protection with the `Idempotency-Key` header is Feature 20.
 - **Incremental sync.** `updated_since` returns reports created or changed after a time, including those marked `invalid` (reports are never deleted).
 
@@ -53,7 +54,7 @@ Schema `locations`, table `waste_reports`, created by the Alembic migration `000
 | `description` | `varchar(500)`, nullable | Free text |
 | `status` | `varchar(30)` | `open`, `collection_requested`, `collected`, `invalid` (default `open`) |
 | `reporter_id`, `reporter_role` | `varchar` | From the token; role is `citizen`, `field_agent`, `supervisor`, `admin` or `sensor` |
-| `observed_at` | `timestamptz` | When the waste was seen (kept for offline reports) |
+| `observed_at` | `timestamptz` | When the waste was last seen: kept for offline reports, moved forward by a re-check (`PATCH`) |
 | `created_at`, `updated_at` | `timestamptz` | Set by the database clock |
 | `version` | `integer` | Starts at 1, increases on every update |
 
@@ -81,7 +82,7 @@ Every error is an RFC 9457 Problem Details body (`application/problem+json`); th
 
 | Code | HTTP status | When |
 |---|---|---|
-| `validation-error` | 422 | Missing or invalid field, unknown field, malformed JSON (`field: "body"`), future `observed_at`, bad query parameter or cursor |
+| `validation-error` | 422 | Missing or invalid field, unknown field, malformed JSON (`field: "body"`), future `observed_at` (or, on `PATCH`, one earlier than the current value), bad query parameter or cursor |
 | `unauthorized` | 401 | No token, bad signature, algorithm other than RS256, wrong issuer or audience, expired, missing `sub` / `role` / `tenant_id` |
 | `forbidden` | 403 | The role may not make this change (e.g. a citizen changing the status) |
 | `not-found` | 404 | No report with this id in the caller's district |
@@ -112,16 +113,16 @@ alembic upgrade head
 uvicorn app.main:app --port 8001          # interactive API: http://localhost:8001/docs
 
 # checks
-pytest -q --cov=app                       # 64 tests, 92% line coverage
+pytest -q --cov=app                       # 69 tests, 92% line coverage
 ruff check . && ruff format --check .
 mypy app                                  # strict
 ```
 
-**Testing.** The 64 unit tests cover the token rules (including the `alg: none` and HS256 key-confusion attacks), validation, district isolation, paging, concurrent updates, permissions, health and the generated SQL. The service was also run against a live PostGIS database (14/14 checks, migration up/down/up, `EXPLAIN ANALYZE`) and as a Docker image (healthy). The 18/TEST contract tests ([PR #205](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/205)) pass 21/21 against it.
+**Testing.** The 69 unit tests cover the token rules (including the `alg: none` and HS256 key-confusion attacks), validation, district isolation, paging, concurrent updates, re-checks (`observed_at` on `PATCH`), permissions, health and the generated SQL. The service was also run against a live PostGIS database (14/14 checks, migration up/down/up, `EXPLAIN ANALYZE`) and as a Docker image (healthy). The 18/TEST contract tests ([PR #205](https://github.com/sas-bergson/Distributed-Waste-Management-System/pull/205)) pass 21/21 against it.
 
 ![Feature 18 checks: 64 tests passed, 92% line coverage, ruff and mypy clean](../assets/feature18-test-coverage.png)
 
-*Test run on 14 Dec 2026: `pytest --cov=app` (64 passed, 92% coverage), `ruff check` and `mypy` (strict) clean.*
+*Test run on 17 Dec 2026: `pytest --cov=app` (69 passed, 92% coverage), `ruff check` and `mypy` (strict) clean.*
 
 ## Limits and known gaps
 

@@ -91,12 +91,14 @@ class ReportUpdate(BaseModel):
     waste_type: WasteType | None = None
     description: str | None = Field(default=None, max_length=DESCRIPTION_MAX)
     status: ReportStatus | None = None
+    observed_at: datetime | None = None
+    """When the waste was last seen (a field agent's re-check); refreshes staleness."""
 
     @model_validator(mode="after")
     def check_fields(self) -> Self:
         if not self.model_fields_set:
             raise ValueError("send at least one field to change")
-        for name in ("amount_bucket", "waste_type", "status"):
+        for name in ("amount_bucket", "waste_type", "status", "observed_at"):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} cannot be null")
         return self
